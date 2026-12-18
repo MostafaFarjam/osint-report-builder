@@ -164,9 +164,9 @@
     function graphBlocks(s) {
       const groups = s.fields.map((f) => ({ label: f[1], names: val(f[0]).split(",").map((x) => x.trim()).filter(Boolean) }));
       if (hideEmpty && groups.every((g) => !g.names.length)) return [];
-      const g = { h: 34, draw(cx, y) {
-        const cxm = cx + CW / 2, cy = y + 17, pw = 31, ph = 7;
-        const pos = [[cx + PAD, y + 4], [cx + CW - PAD - pw, y + 4], [cx + PAD, y + 23], [cx + CW - PAD - pw, y + 23]];
+      const g = { h: 41, draw(cx, y) {
+        const cxm = cx + CW / 2, cy = y + 18, pw = 33, ph = 7.5;
+        const pos = [[cx + PAD, y + 3], [cx + CW - PAD - pw, y + 3], [cx + PAD, y + 25], [cx + CW - PAD - pw, y + 25]];
         draw(COL.ph2); doc.setLineWidth(0.3); doc.setLineDashPattern([1, 1], 0);
         pos.forEach(([x, yy]) => doc.line(cxm, cy, x < cxm ? x + pw : x, yy + ph / 2));
         doc.setLineDashPattern([], 0);
@@ -174,12 +174,15 @@
         fill([255, 255, 255]); doc.circle(cxm, cy - 1.7, 1.9, "F"); doc.roundedRect(cxm - 3.2, cy + 0.9, 6.4, 3.2, 1.6, 1.6, "F");
         groups.forEach((gr, i) => {
           const [x, yy] = pos[i];
-          fill(COL.ph); draw(COL.ph2); doc.setLineWidth(0.25); doc.roundedRect(x, yy, pw, ph, 3.5, 3.5, "FD");
-          font("normal", 7); ink(COL.text);
-          doc.text(gr.label + (gr.names.length ? ` (${gr.names.length})` : ""), x + pw / 2, yy + 4.6, { align: "center" });
+          fill(COL.ph); draw(COL.ph2); doc.setLineWidth(0.25); doc.roundedRect(x, yy, pw, ph, 3.75, 3.75, "FD");
+          let size = 7; font("normal", size);
+          while (doc.getTextWidth(gr.label) > pw - 5 && size > 5) { size -= 0.25; font("normal", size); }
+          ink(COL.text); doc.text(gr.label, x + pw / 2, yy + ph / 2 + size * 0.14, { align: "center" });
         });
+        const nm = val("fullName");
+        if (nm) { let sz = 7; font("bold", sz); while (doc.getTextWidth(nm) > 44 && sz > 5) { sz -= 0.25; font("bold", sz); } ink(COL.navy); doc.text(nm, cxm, y + 37.5, { align: "center" }); }
       } };
-      const lists = groups.flatMap((gr) => (gr.names.length ? rowBlocks(gr.label, gr.names.join(", "), INNER, PAD, { labelFrac: 0.34 }) : []));
+      const lists = groups.flatMap((gr) => (gr.names.length ? rowBlocks(`${gr.label} (${gr.names.length})`, gr.names.join(", "), INNER, PAD, { labelFrac: 0.38 }) : []));
       return [g, ...lists];
     }
 
