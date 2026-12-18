@@ -37,7 +37,7 @@
     } else if (s.layout === "grid2") {
       body = `<div class="grid2">${s.fields.map((f) => `<label>${esc(f[1])}${input(f)}</label>`).join("")}</div>`;
     } else if (s.layout === "graph") {
-      body = `<p class="legal" style="margin:0 0 10px">Enter names separated by commas. They appear around the subject in the PDF graph.</p>${s.fields.map(row).join("")}`;
+      body = `<p class="legal" style="margin:0 0 10px">Enter names separated by commas. They are listed in the PDF.</p>${s.fields.map(row).join("")}`;
     } else if (s.layout === "risk") {
       body = `<div class="frow"><span>Risk Level:</span><div class="risk">${["Low", "Medium", "High"].map((v) => `<label><input type="radio" name="riskLevel" value="${v}">${v}</label>`).join("")}</div></div>${s.fields.map(row).join("")}`;
     } else body = s.fields.map(row).join("");
@@ -161,31 +161,6 @@
       } }];
     }
 
-    function graphBlocks(s) {
-      const groups = s.fields.map((f) => ({ label: f[1], names: val(f[0]).split(",").map((x) => x.trim()).filter(Boolean) }));
-      if (hideEmpty && groups.every((g) => !g.names.length)) return [];
-      const g = { h: 41, draw(cx, y) {
-        const cxm = cx + CW / 2, cy = y + 18, pw = 33, ph = 7.5;
-        const pos = [[cx + PAD, y + 3], [cx + CW - PAD - pw, y + 3], [cx + PAD, y + 25], [cx + CW - PAD - pw, y + 25]];
-        draw(COL.ph2); doc.setLineWidth(0.3); doc.setLineDashPattern([1, 1], 0);
-        pos.forEach(([x, yy]) => doc.line(cxm, cy, x < cxm ? x + pw : x, yy + ph / 2));
-        doc.setLineDashPattern([], 0);
-        fill(COL.pri); doc.circle(cxm, cy, 6.5, "F");
-        fill([255, 255, 255]); doc.circle(cxm, cy - 1.7, 1.9, "F"); doc.roundedRect(cxm - 3.2, cy + 0.9, 6.4, 3.2, 1.6, 1.6, "F");
-        groups.forEach((gr, i) => {
-          const [x, yy] = pos[i];
-          fill(COL.ph); draw(COL.ph2); doc.setLineWidth(0.25); doc.roundedRect(x, yy, pw, ph, 3.75, 3.75, "FD");
-          let size = 7; font("normal", size);
-          while (doc.getTextWidth(gr.label) > pw - 5 && size > 5) { size -= 0.25; font("normal", size); }
-          ink(COL.text); doc.text(gr.label, x + pw / 2, yy + ph / 2 + size * 0.14, { align: "center" });
-        });
-        const nm = val("fullName");
-        if (nm) { let sz = 7; font("bold", sz); while (doc.getTextWidth(nm) > 44 && sz > 5) { sz -= 0.25; font("bold", sz); } ink(COL.navy); doc.text(nm, cxm, y + 37.5, { align: "center" }); }
-      } };
-      const lists = groups.flatMap((gr) => (gr.names.length ? rowBlocks(`${gr.label} (${gr.names.length})`, gr.names.join(", "), INNER, PAD, { labelFrac: 0.38 }) : []));
-      return [g, ...lists];
-    }
-
     function riskBlocks(s) {
       const lvl = val("riskLevel");
       const fields = s.fields.flatMap((f) => rowBlocks(f[1], val(f[0]), INNER, PAD, { labelFrac: 0.4 }));
@@ -205,7 +180,6 @@
     function blocksFor(s) {
       if (s.photo) return photoBlocks(s);
       if (s.layout === "grid2") return gridBlocks(s);
-      if (s.layout === "graph") return graphBlocks(s);
       if (s.layout === "risk") return riskBlocks(s);
       return s.fields.flatMap((f) => rowBlocks(f[1], val(f[0]), INNER, PAD, { minH: f[2] === "a" ? 5.6 : 0 }));
     }
