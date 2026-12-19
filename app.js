@@ -102,13 +102,20 @@
   const val = (k) => ((form.elements[k] && form.elements[k].value) || "").trim();
 
   /* ---------- PDF ---------- */
-  const COL = { bg: [237, 241, 251], card: [255, 255, 255], line: [221, 228, 243], navy: [12, 25, 70], text: [28, 40, 84], muted: [96, 109, 145], ph: [226, 232, 248], ph2: [200, 210, 240], pri: [47, 91, 234] };
-  const PM = 10, GAP = 5, PAD = 4, HEAD = 11, PADB = 3, W = 210, H = 297, TOP = PM, BOTTOM = H - 14;
+  const THEMES = {
+    teal:   { ink: [11, 58, 62],  muted: [88, 112, 116],  bg: [197, 208, 210], panel: [11, 58, 62],   panel2: [26, 88, 92],   onPanel: [236, 242, 243], card: [236, 240, 241], tab: [226, 232, 233], ph: [208, 217, 219], ph2: [178, 192, 195] },
+    violet: { ink: [52, 42, 104], muted: [100, 90, 152],  bg: [112, 104, 174], panel: [150, 140, 210], panel2: [176, 168, 228], onPanel: [255, 255, 255], card: [224, 220, 249], tab: [240, 237, 253], ph: [203, 198, 240], ph2: [172, 164, 224] },
+    amber:  { ink: [70, 48, 8],   muted: [130, 100, 38],  bg: [98, 100, 82],  panel: [196, 146, 24],  panel2: [222, 178, 62],  onPanel: [255, 250, 236], card: [250, 237, 194], tab: [255, 247, 218], ph: [240, 223, 164], ph2: [222, 197, 122] }
+  };
+  Object.values(THEMES).forEach((t) => { t.navy = t.ink; t.text = t.ink; t.pri = t.panel; t.line = t.panel; });
+  let COL = THEMES.teal;
+  const PM = 10, GAP = 5, PAD = 6, HEAD = 12, PADB = 9, W = 210, H = 297, TOP = PM, BOTTOM = H - 17;
   const CW = (W - PM * 2 - GAP) / 2, INNER = CW - PAD * 2;
 
   function buildPdf() {
     const { jsPDF } = window.jspdf;
     const doc = new jsPDF({ unit: "mm", format: "a4" });
+    COL = THEMES[$("#pdf-theme").value] || THEMES.teal;
     const SECTIONS = PROFILES[current].sections;
     const hideEmpty = $("#hide-empty").checked;
     const fill = (c) => doc.setFillColor(...c), draw = (c) => doc.setDrawColor(...c), ink = (c) => doc.setTextColor(...c);
@@ -159,7 +166,7 @@
     }
 
     function photoBlocks(s) {
-      const pw = 34, ph = 44, off = PAD + pw + 4, rw = INNER - pw - 4;
+      const pw = 30, ph = 40, off = PAD + pw + 4, rw = INNER - pw - 4;
       const rows = s.fields.flatMap((f) => rowBlocks(f[1], val(f[0]), rw, off, { labelFrac: 0.42 }));
       const rowsH = rows.reduce((a, b) => a + b.h, 0);
       return [{ h: Math.max(ph + 2, rowsH), draw(cx, y) {
@@ -175,6 +182,7 @@
         } else {
           fill(COL.ph2); doc.circle(px + pw / 2, y + 17, 6.5, "F"); doc.roundedRect(px + pw / 2 - 12, y + 26, 24, 18, 8, 8, "F");
         }
+        draw(COL.panel); doc.setLineWidth(0.8); doc.roundedRect(px, y, pw, ph, 3, 3, "S");
         let yy = y; rows.forEach((r) => { r.draw(cx, yy); yy += r.h; });
       } }];
     }
@@ -202,16 +210,47 @@
       return s.fields.flatMap((f) => rowBlocks(f[1], val(f[0]), INNER, PAD, { minH: f[2] === "a" ? 5.6 : 0 }));
     }
 
-    /* --- page header --- */
+    /* --- page header: nav bar + hero panel --- */
+    const shadow = (x, y, w, h, r) => {
+      [0.07, 0.05, 0.03].forEach((o, i) => { doc.setGState(new doc.GState({ opacity: o })); fill([0, 0, 0]); doc.roundedRect(x + 0.5 * (i + 1), y + 0.8 * (i + 1), w, h, r, r, "F"); });
+      doc.setGState(new doc.GState({ opacity: 1 }));
+    };
+    const arrow = (x, y, w, h, col) => { // right arrow centred in a box
+      draw(col); doc.setLineWidth(0.35); const cy = y + h / 2, x1 = x + w * 0.3, x2 = x + w * 0.7;
+      doc.line(x1, cy, x2, cy); doc.line(x2 - 1.1, cy - 1.1, x2, cy); doc.line(x2 - 1.1, cy + 1.1, x2, cy);
+    };
     paintBg();
-    font("bold", 32); ink(COL.navy); doc.text("OSINT", PM + 2, 22);
-    font("normal", 11); doc.text("OPEN SOURCE INTELLIGENCE", PM + 2, 29);
-    font("bold", 12); doc.text(PROFILES[current].reportTitle, PM + 2, 35);
-    fill([255, 255, 255]); draw(COL.line); doc.setLineWidth(0.3); doc.roundedRect(W - PM - 74, 11, 74, 15, 7.5, 7.5, "FD");
-    font("normal", 8.5); ink(COL.muted); doc.text("Collect   -   Analyze   -   Investigate", W - PM - 37, 19.5, { align: "center" });
+    const P = PROFILES[current];
+    shadow(PM, PM, W - PM * 2, 9, 4.5); fill(COL.panel); doc.roundedRect(PM, PM, W - PM * 2, 9, 4.5, 4.5, "F");
+    font("bold", 8); ink(COL.onPanel); doc.text(P.label.toUpperCase(), PM + 7, PM + 5.7);
     const meta = [["Case", val("caseId")], ["Analyst", val("analyst")], ["Date", val("reportDate")]].filter((m) => m[1]).map((m) => `${m[0]}: ${m[1]}`).join("     ");
-    font("normal", 8); ink(COL.muted); if (meta) doc.text(meta, W - PM, 33, { align: "right" });
-    let y = 42;
+    font("normal", 7.5); if (meta) doc.text(meta, W - PM - 7, PM + 5.7, { align: "right" });
+    let y = PM + 9 + 4;
+    const HERO = 40;
+    shadow(PM, y, W - PM * 2, HERO, 7); fill(COL.panel); doc.roundedRect(PM, y, W - PM * 2, HERO, 7, 7, "F");
+    draw(COL.onPanel); doc.setLineWidth(0.3); font("normal", 7); ink(COL.onPanel);
+    doc.roundedRect(PM + 8, y + 5, 54, 6, 3, 3, "S"); doc.text("OPEN SOURCE INTELLIGENCE", PM + 8 + 27, y + 9, { align: "center" });
+    font("bold", 44); doc.text("OSINT", PM + 8, y + 31);
+    // tilted label over the lower part of the title
+    const lab = P.reportTitle, lw = (font("bold", 6.8), doc.getTextWidth(lab)) + 9, lh = 6, ang = 3 * Math.PI / 180;
+    const lcx = PM + 8 + 40, lcy = y + 31, rot = (dx, dy) => [lcx + dx * Math.cos(ang) + dy * Math.sin(ang), lcy - dx * Math.sin(ang) + dy * Math.cos(ang)];
+    const [p1, p2, p3, p4] = [rot(-lw / 2, -lh / 2), rot(lw / 2, -lh / 2), rot(lw / 2, lh / 2), rot(-lw / 2, lh / 2)];
+    fill(COL.panel2); doc.triangle(...p1, ...p2, ...p3, "F"); doc.triangle(...p1, ...p3, ...p4, "F");
+    font("bold", 6.8); ink(COL.onPanel); doc.text(lab, ...rot(-lw / 2 + 4.5, 1.6), { angle: 3 });
+    // light "about" card
+    const bx = W - PM - 86, bw = 78;
+    shadow(bx, y + 7, bw, 29, 5); fill(COL.card); doc.roundedRect(bx, y + 7, bw, 29, 5, 5, "F");
+    font("bold", 9.5); ink(COL.ink); doc.text("About this report", bx + 6, y + 16);
+    font("normal", 7); ink(COL.muted);
+    doc.text(doc.splitTextToSize("Compiled from publicly available information. Collect, analyze and investigate in line with applicable law.", bw - 24), bx + 6, y + 21);
+    fill(COL.panel); doc.roundedRect(bx + bw - 12, y + 27.5, 9, 6, 2.2, 2.2, "F"); arrow(bx + bw - 12, y + 27.5, 9, 6, COL.onPanel);
+    fill(COL.panel2); doc.roundedRect(bx + bw - 46, y + 3, 40, 7, 3.5, 3.5, "F");
+    font("bold", 7); ink(COL.onPanel); doc.text("Collect  -  Analyze  -  Investigate", bx + bw - 26, y + 7.6, { align: "center" });
+    // scroll arch
+    const ax = W / 2 - 11, ay = y + HERO - 1;
+    fill(COL.panel); doc.roundedRect(ax, ay, 22, 11, 5, 5, "F"); doc.rect(ax, ay, 22, 3, "F");
+    fill(COL.onPanel); doc.triangle(W / 2 - 2.2, ay + 4.8, W / 2 + 2.2, ay + 4.8, W / 2, ay + 8, "F");
+    y = y + HERO + 11;
 
     /* --- cards in pairs --- */
     const cards = SECTIONS.map((s, i) => ({ s, col: i % 2, blocks: blocksFor(s), idx: 0 }));
@@ -236,10 +275,15 @@
         pair.forEach((c, k) => {
           if (!plan[k].n) return;
           const x = PM + c.col * (CW + GAP);
-          fill(COL.card); draw(COL.line); doc.setLineWidth(0.3); doc.roundedRect(x, y, CW, rowH, 3.5, 3.5, "FD");
-          fill(COL.pri); doc.roundedRect(x + PAD, y + 3.6, 4.6, 4.6, 1.2, 1.2, "F");
-          font("bold", 10.5); ink(COL.navy);
-          doc.text(`${c.s.n}. ${c.s.title}${c.idx > 0 ? " (cont.)" : ""}`, x + PAD + 7, y + 7.4);
+          shadow(x, y, CW, rowH, 6);
+          fill(COL.panel); doc.roundedRect(x, y, CW, rowH, 6, 6, "F");
+          const ttl = `${c.s.n}. ${c.s.title}${c.idx > 0 ? " (cont.)" : ""}`;
+          font("bold", 8.5); const tw = Math.min(CW - 14, doc.getTextWidth(ttl) + 9);
+          fill(COL.tab); doc.roundedRect(x + 4, y + 3, tw, 6.8, 3.4, 3.4, "F");
+          ink(COL.ink); doc.text(ttl, x + 4 + 4.5, y + 7.5);
+          fill(COL.card); doc.roundedRect(x + 3, y + 11.5, CW - 6, rowH - 11.5 - 6.5, 4, 4, "F");
+          draw(COL.onPanel); doc.setLineWidth(0.25); doc.roundedRect(x + 4, y + rowH - 5.2, CW - 24, 3, 1.5, 1.5, "S");
+          fill(COL.tab); doc.roundedRect(x + CW - 17, y + rowH - 5.8, 11, 4.4, 2, 2, "F"); arrow(x + CW - 17, y + rowH - 5.8, 11, 4.4, COL.ink);
           let yy = y + HEAD + 2;
           for (let b = 0; b < plan[k].n; b++) { const blk = c.blocks[c.idx + b]; blk.draw(x, yy); yy += blk.h; }
           c.idx += plan[k].n;
@@ -249,12 +293,18 @@
       }
     }
 
-    /* --- footer --- */
+    /* --- footer: nav pill with home button --- */
     const pages = doc.getNumberOfPages();
     for (let p = 1; p <= pages; p++) {
-      doc.setPage(p); font("normal", 7.5); ink(COL.muted);
-      doc.text("Compiled from publicly available information. Handle in line with applicable law." + (val("caseId") ? `  |  ${val("caseId")}` : ""), PM, H - 7);
-      doc.text(`Page ${p} of ${pages}`, W - PM, H - 7, { align: "right" });
+      doc.setPage(p);
+      shadow(PM, H - 14, W - PM * 2, 8, 4); fill(COL.panel); doc.roundedRect(PM, H - 14, W - PM * 2, 8, 4, 4, "F");
+      font("normal", 7); ink(COL.onPanel);
+      doc.text("Handle in line with applicable law" + (val("caseId") ? `   |   ${val("caseId")}` : ""), PM + 7, H - 8.9);
+      doc.text(`Page ${p} of ${pages}`, W - PM - 7, H - 8.9, { align: "right" });
+      const hx = W / 2, hy = H - 10;
+      shadow(hx - 5, hy - 5, 10, 10, 5); fill(COL.card); doc.circle(hx, hy, 5.2, "F"); draw(COL.ink); doc.setLineWidth(0.4); doc.circle(hx, hy, 5.2, "S");
+      fill(COL.ink); doc.triangle(hx - 2.8, hy - 0.3, hx + 2.8, hy - 0.3, hx, hy - 3.1, "F"); doc.rect(hx - 2, hy - 0.4, 4, 3, "F");
+      fill(COL.card); doc.rect(hx - 0.6, hy + 0.8, 1.2, 1.8, "F");
     }
     return doc;
   }
