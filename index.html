@@ -11,10 +11,11 @@
 <header class="topbar">
   <div class="brand"><span class="logo" aria-hidden="true"></span><strong>OSINT Report Builder</strong></div>
   <div class="topbar-actions">
-    <label class="check"><input type="checkbox" id="hide-empty"> Hide empty fields in PDF</label>
+    <button class="btn ghost" id="btn-type" type="button" data-needs hidden>Change type</button>
+    <label class="check" data-needs hidden><input type="checkbox" id="hide-empty"> Hide empty fields in PDF</label>
     <button class="btn ghost" id="btn-theme" type="button">Theme</button>
-    <button class="btn ghost" id="btn-reset" type="button">Clear form</button>
-    <button class="btn primary" id="btn-pdf" type="button">Export PDF</button>
+    <button class="btn ghost" id="btn-reset" type="button" data-needs hidden>Clear form</button>
+    <button class="btn primary" id="btn-pdf" type="button" data-needs hidden>Export PDF</button>
   </div>
 </header>
 
@@ -23,16 +24,18 @@
     <div>
       <h1>OSINT</h1>
       <p class="sub">OPEN SOURCE INTELLIGENCE</p>
-      <p class="sub strong" id="report-title">PERSONAL INFORMATION REPORT</p>
+      <p class="sub strong" id="report-title">INFORMATION REPORT</p>
     </div>
     <div class="pill-box">Collect <i></i> Analyze <i></i> Investigate</div>
   </section>
 
-  <form id="form" autocomplete="off" novalidate>
-    <section class="card typebar">
-      <h2>What type of information do you want to collect?</h2>
-      <div class="types" id="types" role="radiogroup" aria-label="Information type"></div>
-    </section>
+  <section class="card typebar" id="picker">
+    <h2>What type of information do you want to collect?</h2>
+    <p class="hint">Choose one. The form will then show only the fields for that type.</p>
+    <div class="types" id="types"></div>
+  </section>
+
+  <form id="form" autocomplete="off" novalidate hidden>
     <section class="card meta">
       <label>Case ID<input name="caseId" placeholder="CASE-2026-001"></label>
       <label>Analyst<input name="analyst" placeholder="Name or handle"></label>

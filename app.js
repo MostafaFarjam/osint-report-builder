@@ -2,7 +2,7 @@
   "use strict";
   const $ = (s, r = document) => r.querySelector(s);
   const PROFILES = window.PROFILES, ICONS = window.ICONS;
-  let current = "person";
+  let current = null;
   const riskName = (pid) => (pid === "person" ? "riskLevel" : pid + "_riskLevel");
   const form = $("#form");
   let photoData = null;
@@ -49,13 +49,18 @@
   $("#profiles").innerHTML = Object.values(PROFILES).map((p) =>
     `<div class="cards" data-profile="${p.id}"${p.id === current ? "" : " hidden"}>${p.sections.map((s) => cardHtml(s, p.id)).join("")}</div>`).join("");
   $("#types").innerHTML = Object.values(PROFILES).map((p) =>
-    `<label><input type="radio" name="profileType" value="${p.id}"${p.id === current ? " checked" : ""}><strong>${esc(p.label)}</strong><span>${esc(p.desc)}</span></label>`).join("");
-  function syncProfile() {
-    current = form.elements.profileType.value || "person";
-    document.querySelectorAll("[data-profile]").forEach((el) => (el.hidden = el.dataset.profile !== current));
-    $("#report-title").textContent = PROFILES[current].reportTitle;
+    `<button type="button" class="type" data-id="${p.id}"><strong>${esc(p.label)}</strong><span>${esc(p.desc)}</span></button>`).join("");
+  function showType(id) {
+    current = id;
+    const on = !!id;
+    form.hidden = !on; $("#picker").hidden = on;
+    document.querySelectorAll("[data-profile]").forEach((el) => (el.hidden = el.dataset.profile !== id));
+    document.querySelectorAll("[data-needs]").forEach((el) => (el.hidden = !on));
+    $("#report-title").textContent = on ? PROFILES[id].reportTitle : "INFORMATION REPORT";
+    window.scrollTo(0, 0);
   }
-  $("#types").addEventListener("change", syncProfile);
+  $("#types").addEventListener("click", (e) => { const b = e.target.closest(".type"); if (b) showType(b.dataset.id); });
+  $("#btn-type").addEventListener("click", () => showType(null));
   document.querySelectorAll("textarea").forEach((t) => t.addEventListener("input", () => { t.style.height = "auto"; t.style.height = t.scrollHeight + 2 + "px"; }));
 
   /* ---------- photo ---------- */
@@ -90,7 +95,7 @@
   setDate();
   $("#btn-reset").addEventListener("click", () => {
     if (!confirm("Clear every field and the photo?")) return;
-    form.reset(); syncProfile(); removeBtn.click(); setDate(); document.querySelectorAll("textarea").forEach((t) => (t.style.height = "")); toast("Form cleared.");
+    form.reset(); removeBtn.click(); setDate(); document.querySelectorAll("textarea").forEach((t) => (t.style.height = "")); toast("Form cleared.");
   });
 
   /* ---------- data ---------- */
@@ -256,6 +261,7 @@
 
   function exportPdf() {
     if (!window.jspdf) return toast("PDF library failed to load.");
+    if (!current) return toast("Choose a report type first.");
     const [reqKey, reqLabel] = PROFILES[current].required;
     if (!val(reqKey)) { form.elements[reqKey].focus(); return toast(`Enter "${reqLabel}" first.`); }
     try {
