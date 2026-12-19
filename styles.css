@@ -109,3 +109,19 @@ input:focus, textarea:focus, select:focus {
 @media (max-width: 860px) { .cards { grid-template-columns: 1fr; } .meta { grid-template-columns: 1fr; } .hero h1 { font-size: 40px; } }
 @media (max-width: 520px) { .basic, .frow, .grid2 { grid-template-columns: 1fr; } .frow > span { padding-top: 0; } .drop { max-width: 180px; } .topbar { padding: 10px 14px; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
+
+.typebar { margin-bottom: 16px; }
+.types { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.types label {
+  position: relative; flex-direction: column; gap: 4px; padding: 14px 16px; border-radius: 16px; cursor: pointer;
+  background: var(--field); border: 2px solid transparent; transition: border-color .15s, background .15s;
+}
+.types label:hover { background: var(--field-hover); }
+.types label:has(input:checked) { border-color: var(--primary); background: var(--primary-container); color: var(--on-primary-container); }
+.types label:has(input:focus-visible) { outline: 2px solid var(--primary); outline-offset: 2px; }
+.types input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.types strong { font-size: 15px; }
+.types span { font-size: 12.5px; color: var(--muted); font-weight: 400; }
+.types label:has(input:checked) span { color: inherit; opacity: .85; }
+.hint { margin: 0 0 10px; font-size: 12.5px; color: var(--muted); }
+@media (max-width: 700px) { .types { grid-template-columns: 1fr; } }

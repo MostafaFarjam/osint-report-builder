@@ -50,3 +50,75 @@ window.ICONS = {
   chart: "M5 9.2h3V19H5zM10.6 5h2.8v14h-2.8zm5.6 8H19v6h-2.8z",
   shield: "M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z"
 };
+
+/* ---------- Profiles: the first choice the user makes ---------- */
+(function () {
+  const prefixed = (p, secs) => secs.map((s) => ({ ...s, fields: s.fields.map((f) => [p + "_" + f[0], ...f.slice(1)]) }));
+  const analysis = [
+    ["keyFindings", "Key Findings", "a"], ["verified", "Verified Information", "a"], ["unverified", "Unverified Information", "a"],
+    ["observations", "Observations", "a"], ["recommendations", "Recommendations", "a"] ];
+  const riskFields = [["confidence", "Information Confidence Level"], ["reliability", "Source Reliability"], ["verification", "Verification Status"]];
+  const social = [["linkedin", "LinkedIn"], ["xTwitter", "X / Twitter"], ["facebook", "Facebook"], ["instagram", "Instagram"], ["youtube", "YouTube"], ["otherPlatforms", "Other Platforms"]];
+  const noSecrets = "Record where and what kind of data is exposed. Do not paste passwords, keys or other secrets here.";
+
+  const org = [
+    { n: 1, title: "Organization Profile", icon: "briefcase", fields: [
+      ["orgName", "Organization Name"], ["legalName", "Legal Name / Also Known As"], ["industry", "Industry"], ["founded", "Founded"],
+      ["hq", "Headquarters"], ["website", "Main Website"], ["size", "Company Size"], ["regNumber", "Registration Number"] ] },
+    { n: 2, title: "Contact & Locations", icon: "mail", fields: [
+      ["emails", "Public Email Addresses", "a"], ["emailFormat", "Email Format", "t", "e.g. name.family@company.com"],
+      ["phones", "Phone Numbers", "a"], ["offices", "Offices & Addresses", "a"] ] },
+    { n: 3, title: "Structure & People", icon: "group", fields: [
+      ["structure", "Organizational Structure", "a"], ["executives", "Key Executives", "a"],
+      ["departments", "Departments of Interest (IT, Finance)", "a"], ["employees", "Publicly Listed Employees", "a"] ] },
+    { n: 4, title: "Partners & Supply Chain", icon: "hub", fields: [
+      ["suppliers", "Suppliers & Vendors", "a"], ["partners", "Partners", "a"], ["customers", "Known Customers", "a"], ["affiliates", "Subsidiaries & Affiliates", "a"] ] },
+    { n: 5, title: "Projects & Events", icon: "star", fields: [
+      ["projects", "Current Projects", "a"], ["events", "Events & Conferences", "a"], ["press", "Press Releases & News", "a"], ["webinars", "Podcasts & Webinars", "a"] ] },
+    { n: 6, title: "Financial & Public Records", icon: "info", fields: [
+      ["financial", "Financial Status", "a"], ["court", "Court Cases", "a"], ["registrations", "Business Registrations", "a"],
+      ["govDocs", "Government Documents", "a"], ["patents", "Patents", "a"] ] },
+    { n: 7, title: "Technology Stack", icon: "laptop", fields: [
+      ["techUsed", "Technologies in Use", "a"], ["jobAds", "Job Ads Revealing Tools", "a"], ["repos", "GitHub / Employee Repositories", "a"], ["saas", "CRM / Payroll / Support Tools", "a"] ] },
+    { n: 8, title: "Online Presence", icon: "share", layout: "grid2", fields: social },
+    { n: 9, title: "Data Exposure", icon: "shield", hint: noSecrets, fields: [
+      ["breaches", "Known Data Breaches (name, date)", "a"], ["exposedTypes", "Types of Data Exposed", "a"],
+      ["pastes", "Paste Sites & Leak Mentions", "a"], ["docsLeaked", "Publicly Exposed Documents", "a"] ] },
+    { n: 10, title: "Analysis Summary", icon: "chart", fields: analysis },
+    { n: 11, title: "Risk & Confidence Assessment", icon: "shield", layout: "risk", fields: riskFields }
+  ];
+
+  const tech = [
+    { n: 1, title: "Target Overview", icon: "info", fields: [
+      ["target", "Target (Domain / Organization)"], ["scope", "Scope", "a"], ["authorization", "Authorization / Scope Reference"],
+      ["purpose", "Purpose of Collection", "a"], ["period", "Collection Period"] ] },
+    { n: 2, title: "Domains & DNS", icon: "share", fields: [
+      ["domains", "Primary Domains", "a"], ["subdomains", "Subdomains", "a"],
+      ["whois", "WHOIS (registrar, dates, registrant)", "a"], ["dns", "DNS Records (MX, TXT, SPF, DMARC)", "a"] ] },
+    { n: 3, title: "IP & Hosting", icon: "pin", fields: [
+      ["ipRanges", "IP Ranges", "a"], ["asn", "ASN"], ["hosting", "Hosting Providers", "a"], ["cloud", "Cloud Services & Storage", "a"] ] },
+    { n: 4, title: "Exposed Services", icon: "hub", fields: [
+      ["ports", "Open Ports & Services", "a"], ["banners", "Service Banners", "a"],
+      ["searchTools", "Search Engines Used (e.g. Shodan)", "a"], ["staging", "Staging, Login & Admin Pages", "a"] ] },
+    { n: 5, title: "Software & Versions", icon: "briefcase", fields: [
+      ["software", "Software & Versions", "a"], ["serverCms", "Web Server / CMS", "a"],
+      ["headers", "HTTP Headers & Metadata", "a"], ["cves", "Matching Known Vulnerabilities", "a"] ] },
+    { n: 6, title: "Certificates", icon: "shield", fields: [
+      ["certs", "SSL Certificates & Issuers", "a"], ["sans", "Subject Alternative Names", "a"],
+      ["ctlogs", "Certificate Transparency Findings", "a"], ["expiry", "Expiry Dates"] ] },
+    { n: 7, title: "Code & Repositories", icon: "star", hint: noSecrets, fields: [
+      ["repos", "Public Repositories", "a"], ["codeExposure", "Sensitive Data Exposure (type and location)", "a"], ["apps", "Web & Cloud Applications", "a"] ] },
+    { n: 8, title: "File Metadata", icon: "person", fields: [
+      ["exif", "EXIF & Document Metadata", "a"], ["authors", "Authors & Usernames", "a"], ["paths", "File Paths", "a"], ["gps", "GPS Coordinates", "a"] ] },
+    { n: 9, title: "Data Leaks", icon: "group", hint: noSecrets, fields: [
+      ["leakBreaches", "Breaches Involving the Target (name, date)", "a"], ["leakTypes", "Types of Data Exposed", "a"], ["leakPastes", "Paste Sites & Forums", "a"] ] },
+    { n: 10, title: "Analysis Summary", icon: "chart", fields: analysis },
+    { n: 11, title: "Risk & Confidence Assessment", icon: "shield", layout: "risk", fields: riskFields }
+  ];
+
+  window.PROFILES = {
+    person: { id: "person", label: "Person", desc: "Individuals: identity, contacts, accounts, background", reportTitle: "PERSONAL INFORMATION REPORT", required: ["fullName", "Full Name"], sections: window.SECTIONS },
+    org:    { id: "org", label: "Organization", desc: "Companies: structure, people, partners, public records", reportTitle: "ORGANIZATION INFORMATION REPORT", required: ["o_orgName", "Organization Name"], sections: prefixed("o", org) },
+    tech:   { id: "tech", label: "Technical & Network", desc: "Domains, IPs, services, software, certificates, leaks", reportTitle: "TECHNICAL & NETWORK REPORT", required: ["t_target", "Target"], sections: prefixed("t", tech) }
+  };
+})();

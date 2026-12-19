@@ -23,18 +23,22 @@
     <div>
       <h1>OSINT</h1>
       <p class="sub">OPEN SOURCE INTELLIGENCE</p>
-      <p class="sub strong">PERSONAL INFORMATION REPORT</p>
+      <p class="sub strong" id="report-title">PERSONAL INFORMATION REPORT</p>
     </div>
     <div class="pill-box">Collect <i></i> Analyze <i></i> Investigate</div>
   </section>
 
   <form id="form" autocomplete="off" novalidate>
+    <section class="card typebar">
+      <h2>What type of information do you want to collect?</h2>
+      <div class="types" id="types" role="radiogroup" aria-label="Information type"></div>
+    </section>
     <section class="card meta">
       <label>Case ID<input name="caseId" placeholder="CASE-2026-001"></label>
       <label>Analyst<input name="analyst" placeholder="Name or handle"></label>
       <label>Report date<input name="reportDate" type="date"></label>
     </section>
-    <div class="cards" id="cards"></div>
+    <div id="profiles"></div>
   </form>
   <p class="legal">Record only information you are legally allowed to collect and keep, and from public sources. Nothing you type is uploaded; the PDF is generated in this browser tab.</p>
 </main>

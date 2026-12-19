@@ -1,7 +1,9 @@
 (() => {
   "use strict";
   const $ = (s, r = document) => r.querySelector(s);
-  const SECTIONS = window.SECTIONS, ICONS = window.ICONS;
+  const PROFILES = window.PROFILES, ICONS = window.ICONS;
+  let current = "person";
+  const riskName = (pid) => (pid === "person" ? "riskLevel" : pid + "_riskLevel");
   const form = $("#form");
   let photoData = null;
 
@@ -24,7 +26,7 @@
   };
   const row = (f) => `<div class="frow"><span>${esc(f[1])}:</span>${input(f)}</div>`;
 
-  function cardHtml(s) {
+  function cardHtml(s, pid) {
     const head = `<h2><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[s.icon]}"/></svg>${s.n}. ${esc(s.title)}</h2>`;
     let body;
     if (s.photo) {
@@ -39,11 +41,21 @@
     } else if (s.layout === "graph") {
       body = `<p class="legal" style="margin:0 0 10px">Enter names separated by commas. They are listed in the PDF.</p>${s.fields.map(row).join("")}`;
     } else if (s.layout === "risk") {
-      body = `<div class="frow"><span>Risk Level:</span><div class="risk">${["Low", "Medium", "High"].map((v) => `<label><input type="radio" name="riskLevel" value="${v}">${v}</label>`).join("")}</div></div>${s.fields.map(row).join("")}`;
+      body = `<div class="frow"><span>Risk Level:</span><div class="risk">${["Low", "Medium", "High"].map((v) => `<label><input type="radio" name="${riskName(pid)}" value="${v}">${v}</label>`).join("")}</div></div>${s.fields.map(row).join("")}`;
     } else body = s.fields.map(row).join("");
-    return `<section class="card" id="s-${s.n}">${head}${body}</section>`;
+    const hint = s.hint ? `<p class="hint">${esc(s.hint)}</p>` : "";
+    return `<section class="card" id="s-${pid}-${s.n}">${head}${hint}${body}</section>`;
   }
-  $("#cards").innerHTML = SECTIONS.map(cardHtml).join("");
+  $("#profiles").innerHTML = Object.values(PROFILES).map((p) =>
+    `<div class="cards" data-profile="${p.id}"${p.id === current ? "" : " hidden"}>${p.sections.map((s) => cardHtml(s, p.id)).join("")}</div>`).join("");
+  $("#types").innerHTML = Object.values(PROFILES).map((p) =>
+    `<label><input type="radio" name="profileType" value="${p.id}"${p.id === current ? " checked" : ""}><strong>${esc(p.label)}</strong><span>${esc(p.desc)}</span></label>`).join("");
+  function syncProfile() {
+    current = form.elements.profileType.value || "person";
+    document.querySelectorAll("[data-profile]").forEach((el) => (el.hidden = el.dataset.profile !== current));
+    $("#report-title").textContent = PROFILES[current].reportTitle;
+  }
+  $("#types").addEventListener("change", syncProfile);
   document.querySelectorAll("textarea").forEach((t) => t.addEventListener("input", () => { t.style.height = "auto"; t.style.height = t.scrollHeight + 2 + "px"; }));
 
   /* ---------- photo ---------- */
@@ -78,7 +90,7 @@
   setDate();
   $("#btn-reset").addEventListener("click", () => {
     if (!confirm("Clear every field and the photo?")) return;
-    form.reset(); removeBtn.click(); setDate(); document.querySelectorAll("textarea").forEach((t) => (t.style.height = "")); toast("Form cleared.");
+    form.reset(); syncProfile(); removeBtn.click(); setDate(); document.querySelectorAll("textarea").forEach((t) => (t.style.height = "")); toast("Form cleared.");
   });
 
   /* ---------- data ---------- */
@@ -92,6 +104,7 @@
   function buildPdf() {
     const { jsPDF } = window.jspdf;
     const doc = new jsPDF({ unit: "mm", format: "a4" });
+    const SECTIONS = PROFILES[current].sections;
     const hideEmpty = $("#hide-empty").checked;
     const fill = (c) => doc.setFillColor(...c), draw = (c) => doc.setDrawColor(...c), ink = (c) => doc.setTextColor(...c);
     const font = (style, size) => { doc.setFont("helvetica", style); doc.setFontSize(size); };
@@ -162,7 +175,7 @@
     }
 
     function riskBlocks(s) {
-      const lvl = val("riskLevel");
+      const lvl = val(riskName(current));
       const fields = s.fields.flatMap((f) => rowBlocks(f[1], val(f[0]), INNER, PAD, { labelFrac: 0.4 }));
       if (hideEmpty && !lvl && !fields.length) return [];
       const lw = INNER * 0.4, pw = (INNER - lw - 4) / 3;
@@ -188,7 +201,7 @@
     paintBg();
     font("bold", 32); ink(COL.navy); doc.text("OSINT", PM + 2, 22);
     font("normal", 11); doc.text("OPEN SOURCE INTELLIGENCE", PM + 2, 29);
-    font("bold", 12); doc.text("PERSONAL INFORMATION REPORT", PM + 2, 35);
+    font("bold", 12); doc.text(PROFILES[current].reportTitle, PM + 2, 35);
     fill([255, 255, 255]); draw(COL.line); doc.setLineWidth(0.3); doc.roundedRect(W - PM - 74, 11, 74, 15, 7.5, 7.5, "FD");
     font("normal", 8.5); ink(COL.muted); doc.text("Collect   -   Analyze   -   Investigate", W - PM - 37, 19.5, { align: "center" });
     const meta = [["Case", val("caseId")], ["Analyst", val("analyst")], ["Date", val("reportDate")]].filter((m) => m[1]).map((m) => `${m[0]}: ${m[1]}`).join("     ");
@@ -243,11 +256,12 @@
 
   function exportPdf() {
     if (!window.jspdf) return toast("PDF library failed to load.");
-    if (!val("fullName")) { form.elements.fullName.focus(); return toast("Enter the subject's full name first."); }
+    const [reqKey, reqLabel] = PROFILES[current].required;
+    if (!val(reqKey)) { form.elements[reqKey].focus(); return toast(`Enter "${reqLabel}" first.`); }
     try {
       const doc = buildPdf();
       const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-      doc.save(`osint-report-${slug(val("caseId")) || "case"}-${slug(val("fullName")) || "subject"}.pdf`);
+      doc.save(`osint-${current}-report-${slug(val("caseId")) || "case"}-${slug(val(PROFILES[current].required[0])) || "subject"}.pdf`);
       toast("PDF exported.");
     } catch (e) { console.error(e); toast("Export failed. See the console for details."); }
   }
