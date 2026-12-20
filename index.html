@@ -3,48 +3,61 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>OSINT Personal Information Report</title>
-<meta name="description" content="Fill in a 12-section OSINT personal information report, attach a photo, and export it as a PDF. Runs entirely in your browser.">
+<title>OSINT Report Builder</title>
+<meta name="description" content="Pick a report type, fill in the form, and export a PDF. Runs entirely in your browser.">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
 <header class="topbar">
-  <div class="brand"><span class="logo" aria-hidden="true"></span><strong>OSINT Report Builder</strong></div>
+  <strong class="brand">OSINT / Report Builder</strong>
   <div class="topbar-actions">
-    <button class="btn ghost" id="btn-type" type="button" data-needs hidden>Change type</button>
-    <label class="check" data-needs hidden>PDF style <select id="pdf-theme"><option value="teal">Teal</option><option value="violet">Violet</option><option value="amber">Amber</option></select></label>
-    <label class="check" data-needs hidden><input type="checkbox" id="hide-empty"> Hide empty fields in PDF</label>
-    <button class="btn ghost" id="btn-theme" type="button">Theme</button>
-    <button class="btn ghost" id="btn-reset" type="button" data-needs hidden>Clear form</button>
-    <button class="btn primary" id="btn-pdf" type="button" data-needs hidden>Export PDF</button>
+    <button class="btn small" id="btn-type" type="button" data-needs hidden>Change type</button>
+    <button class="btn small" id="btn-theme" type="button">Theme</button>
+    <button class="btn small primary" id="btn-pdf" type="button" data-needs hidden>Export PDF</button>
   </div>
 </header>
 
 <main class="page">
   <section class="hero">
-    <div>
-      <h1>OSINT</h1>
-      <p class="sub">OPEN SOURCE INTELLIGENCE</p>
-      <p class="sub strong" id="report-title">INFORMATION REPORT</p>
-    </div>
-    <div class="pill-box">Collect <i></i> Analyze <i></i> Investigate</div>
+    <h1>OSINT</h1>
+    <p class="sub">Open source intelligence</p>
+    <p class="sub strong" id="report-title">INFORMATION REPORT</p>
   </section>
 
-  <section class="card typebar" id="picker">
-    <h2>What type of information do you want to collect?</h2>
-    <p class="hint">Choose one. The form will then show only the fields for that type.</p>
+  <section class="card plain" id="picker">
+    <h2 class="q">What do you want to collect?</h2>
+    <p class="hint">Choose one. You will only see the fields for that type.</p>
     <div class="types" id="types"></div>
   </section>
 
   <form id="form" autocomplete="off" novalidate hidden>
-    <section class="card meta">
-      <label>Case ID<input name="caseId" placeholder="CASE-2026-001"></label>
-      <label>Analyst<input name="analyst" placeholder="Name or handle"></label>
-      <label>Report date<input name="reportDate" type="date"></label>
+    <section class="card plain meta">
+      <h2 class="q">Report details</h2>
+      <div class="meta-grid">
+        <label>Case ID<input name="caseId" placeholder="CASE-2026-001"></label>
+        <label>Analyst<input name="analyst" placeholder="Name or handle"></label>
+        <label>Date<input name="reportDate" type="date"></label>
+      </div>
     </section>
+
+    <div class="bar"><button class="btn small" type="button" id="btn-expand">Expand all</button></div>
     <div id="profiles"></div>
+
+    <section class="card plain export">
+      <h2 class="q">Export</h2>
+      <div class="export-row">
+        <label>PDF style
+          <select id="pdf-theme"><option value="teal">Teal</option><option value="violet">Violet</option><option value="amber">Amber</option></select>
+        </label>
+        <label class="check"><input type="checkbox" id="hide-empty"> Hide empty fields</label>
+      </div>
+      <div class="export-row">
+        <button class="btn primary" id="btn-pdf2" type="button">Export PDF</button>
+        <button class="btn" id="btn-reset" type="button">Clear form</button>
+      </div>
+    </section>
   </form>
-  <p class="legal">Record only information you are legally allowed to collect and keep, and from public sources. Nothing you type is uploaded; the PDF is generated in this browser tab.</p>
+  <p class="legal">Record only information you are legally allowed to collect and keep. Nothing you type is uploaded; the PDF is made in this browser tab.</p>
 </main>
 
 <div id="toast" role="status" aria-live="polite"></div>

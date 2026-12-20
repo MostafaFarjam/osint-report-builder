@@ -27,7 +27,7 @@
   const row = (f) => `<div class="frow"><span>${esc(f[1])}:</span>${input(f)}</div>`;
 
   function cardHtml(s, pid) {
-    const head = `<h2><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[s.icon]}"/></svg>${s.n}. ${esc(s.title)}</h2>`;
+    const head = `<summary><span class="num">${s.n}</span><h2>${esc(s.title)}</h2></summary>`;
     let body;
     if (s.photo) {
       body = `<div class="basic"><div>
@@ -39,12 +39,12 @@
     } else if (s.layout === "grid2") {
       body = `<div class="grid2">${s.fields.map((f) => `<label>${esc(f[1])}${input(f)}</label>`).join("")}</div>`;
     } else if (s.layout === "graph") {
-      body = `<p class="legal" style="margin:0 0 10px">Enter names separated by commas. They are listed in the PDF.</p>${s.fields.map(row).join("")}`;
+      body = `<p class="hint">Enter names separated by commas. They are listed in the PDF.</p>${s.fields.map(row).join("")}`;
     } else if (s.layout === "risk") {
       body = `<div class="frow"><span>Risk Level:</span><div class="risk">${["Low", "Medium", "High"].map((v) => `<label><input type="radio" name="${riskName(pid)}" value="${v}">${v}</label>`).join("")}</div></div>${s.fields.map(row).join("")}`;
     } else body = s.fields.map(row).join("");
     const hint = s.hint ? `<p class="hint">${esc(s.hint)}</p>` : "";
-    return `<section class="card" id="s-${pid}-${s.n}">${head}${hint}${body}</section>`;
+    return `<details class="card" id="s-${pid}-${s.n}"${s.n === 1 ? " open" : ""}>${head}<div class="body">${hint}${body}</div></details>`;
   }
   $("#profiles").innerHTML = Object.values(PROFILES).map((p) =>
     `<div class="cards" data-profile="${p.id}"${p.id === current ? "" : " hidden"}>${p.sections.map((s) => cardHtml(s, p.id)).join("")}</div>`).join("");
@@ -61,6 +61,12 @@
   }
   $("#types").addEventListener("click", (e) => { const b = e.target.closest(".type"); if (b) showType(b.dataset.id); });
   $("#btn-type").addEventListener("click", () => showType(null));
+  $("#btn-expand").addEventListener("click", () => {
+    const ds = [...document.querySelectorAll(`[data-profile="${current}"] details`)];
+    const open = ds.some((d) => !d.open);
+    ds.forEach((d) => (d.open = open));
+    $("#btn-expand").textContent = open ? "Collapse all" : "Expand all";
+  });
   document.querySelectorAll("textarea").forEach((t) => t.addEventListener("input", () => { t.style.height = "auto"; t.style.height = t.scrollHeight + 2 + "px"; }));
 
   /* ---------- photo ---------- */
@@ -322,4 +328,5 @@
     } catch (e) { console.error(e); toast("Export failed. See the console for details."); }
   }
   $("#btn-pdf").addEventListener("click", exportPdf);
+  $("#btn-pdf2").addEventListener("click", exportPdf);
 })();
